@@ -11,6 +11,9 @@ class UpdateClienteRequest extends FormRequest
         return true;
     }
 
+    /**
+     * Validate updates while excluding the current route-bound client from email uniqueness.
+     */
     public function rules(): array
     {
         $cliente = $this->route('cliente');
