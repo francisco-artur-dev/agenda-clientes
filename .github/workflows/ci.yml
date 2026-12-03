@@ -23,6 +23,8 @@ jobs:
         run: mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Generate application key
+        run: php artisan key:generate
       - name: Run Laravel tests
         run: php artisan test
       - uses: actions/setup-node@v4
