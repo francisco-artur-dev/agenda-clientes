@@ -74,3 +74,27 @@ test('o dashboard apresenta apenas os clientes do utilizador autenticado', funct
         ->assertDontSee('Cliente privado de outra conta')
         ->assertDontSee('privado@example.com');
 });
+
+test('utilizadores diferentes podem registar clientes com o mesmo email', function () {
+    $first = User::factory()->create();
+    $second = User::factory()->create();
+
+    $first->clientes()->create(clientePayload());
+
+    $this->actingAs($second)->post(route('cliente.store'), clientePayload())
+        ->assertRedirect(route('cliente.index'))
+        ->assertSessionHasNoErrors();
+
+    expect($second->clientes()->where('email', 'cliente@example.com')->exists())->toBeTrue();
+});
+
+test('o mesmo utilizador não pode duplicar o email de um cliente', function () {
+    $user = User::factory()->create();
+    $user->clientes()->create(clientePayload());
+
+    $this->actingAs($user)->from(route('cliente.cadastro'))
+        ->post(route('cliente.store'), clientePayload(['nome' => 'Duplicado']))
+        ->assertSessionHasErrors('email');
+
+    expect($user->clientes()->count())->toBe(1);
+});
