@@ -62,10 +62,16 @@ test('o dashboard apresenta apenas os clientes do utilizador autenticado', funct
     $owner = User::factory()->create();
     $other = User::factory()->create();
 
-    $owner->clientes()->create(clientePayload(['nome' => 'Cliente privado do dono']));
+    $birthday = now()->addDays(3)->subYears(30)->toDateString();
+
+    $owner->clientes()->create(clientePayload([
+        'nome' => 'Cliente privado do dono',
+        'data_nascimento' => $birthday,
+    ]));
     $other->clientes()->create(clientePayload([
         'nome' => 'Cliente privado de outra conta',
         'email' => 'privado@example.com',
+        'data_nascimento' => $birthday,
     ]));
 
     $this->actingAs($owner)->get(route('dashboard'))
