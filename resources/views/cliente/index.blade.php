@@ -43,5 +43,6 @@
         </tbody>
     </table>
 
+    {{ $clientes->links() }}
 
 </x-app-layout>
