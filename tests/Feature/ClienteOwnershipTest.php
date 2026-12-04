@@ -57,3 +57,20 @@ test('clientes antigos sem proprietário não são expostos a utilizadores auten
 
     $this->actingAs($user)->get(route('cliente.show', $legacy))->assertNotFound();
 });
+
+test('o dashboard apresenta apenas os clientes do utilizador autenticado', function () {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+
+    $owner->clientes()->create(clientePayload(['nome' => 'Cliente privado do dono']));
+    $other->clientes()->create(clientePayload([
+        'nome' => 'Cliente privado de outra conta',
+        'email' => 'privado@example.com',
+    ]));
+
+    $this->actingAs($owner)->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Cliente privado do dono')
+        ->assertDontSee('Cliente privado de outra conta')
+        ->assertDontSee('privado@example.com');
+});
