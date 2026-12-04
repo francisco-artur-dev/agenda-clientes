@@ -14,12 +14,15 @@ return new class extends Migration
                 ->after('id')
                 ->constrained()
                 ->cascadeOnDelete();
+
+            $table->unique(['user_id', 'email']);
         });
     }
 
     public function down(): void
     {
         Schema::table('clientes', function (Blueprint $table) {
+            $table->dropUnique(['user_id', 'email']);
             $table->dropConstrainedForeignId('user_id');
         });
     }
