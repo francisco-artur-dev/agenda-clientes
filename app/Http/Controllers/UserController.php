@@ -7,6 +7,7 @@ use App\Models\Cliente;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -29,7 +30,10 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'nome' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
+            'email' => [
+                'nullable', 'email', 'max:255',
+                Rule::unique('clientes', 'email')->where(fn ($query) => $query->where('user_id', $request->user()->id)),
+            ],
             'data_nascimento' => ['required', 'date'],
             'profissao' => ['nullable', 'string', 'max:255'],
             'genero' => ['required', 'string', 'in:masculino,feminino,outro'],
