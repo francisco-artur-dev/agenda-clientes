@@ -3,24 +3,31 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateClienteRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user() !== null;
     }
 
     /**
-     * Validate updates while excluding the current route-bound client from email uniqueness.
+     * Validate client updates without allowing duplicate email addresses.
+     *
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        $cliente = $this->route('cliente');
-
         return [
             'nome' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'string', 'email', 'max:255', 'unique:clientes,email,' . $cliente->id],
+            'email' => [
+                'nullable',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('clientes', 'email')->ignore($this->route('cliente')),
+            ],
             'data_nascimento' => ['required', 'date'],
             'profissao' => ['nullable', 'string', 'max:255'],
             'genero' => ['required', 'string', 'in:masculino,feminino,outro'],
