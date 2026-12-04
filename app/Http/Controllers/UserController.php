@@ -2,96 +2,86 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Http\Requests\UpdateClienteRequest;
 use App\Models\Cliente;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
-
-
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-
-    public function create(): View
+    public function index(Request $request): View
     {
+        $clientes = $request->user()
+            ->clientes()
+            ->orderBy('nome')
+            ->paginate(15);
 
-        // Retorna a view de cadastro de cliente
-        return view('cliente.cadastro');
-    }
-
-    public function store(Request $request)
-    {
-        
-        //validação dos dados
-        $request->validate([
-            'nome' => 'required|string|max:255',
-            'email' => 'nullable|string|email|max:255|unique:clientes,email',
-            'data_nascimento' => 'required|date',
-            'profissao' => 'nullable|string|max:255',
-            'genero' => 'required|string|in:masculino,feminino,outro',
-            'telefone' => 'nullable|string|max:20',
-            'endereco' => 'required|string|max:255',
-        ]);
-        // Criação do usuário (cliente) no banco de dados
-        Cliente::create([
-            'nome' => $request->nome,
-            'email' => $request->email,
-            'data_nascimento' => $request->data_nascimento,
-            'profissao' => $request->profissao,
-            'genero' => $request->genero,
-            'telefone' => $request->telefone,
-            'endereco' => $request->endereco,
-        ]);
-        // Redireciona para a lista de clientes com uma mensagem de sucesso
-        return redirect()->route('cliente.index') ->with('success', 'Cliente cadastrado com sucesso!');
-    }
-
-    // lista todos os clientes
-    public function index(): View
-    {
-          // lógica para listar clientes
-
-        // $clientes = Cliente::all();
-        $clientes = Cliente::orderBy('nome', 'asc')->get();
         return view('cliente.index', compact('clientes'));
     }
 
-    public function show(Cliente $cliente): View
+    public function create(): View
     {
+        return view('cliente.cadastro');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nome' => ['required', 'string', 'max:255'],
+            'email' => [
+                'nullable', 'email', 'max:255',
+                Rule::unique('clientes', 'email')->where(fn ($query) => $query->where('user_id', $request->user()->id)),
+            ],
+            'data_nascimento' => ['required', 'date'],
+            'profissao' => ['nullable', 'string', 'max:255'],
+            'genero' => ['required', 'string', 'in:masculino,feminino,outro'],
+            'telefone' => ['nullable', 'string', 'max:20'],
+            'endereco' => ['required', 'string', 'max:255'],
+        ]);
+
+        $request->user()->clientes()->create($validated);
+
+        return redirect()
+            ->route('cliente.index')
+            ->with('success', 'Cliente cadastrado com sucesso!');
+    }
+
+    public function show(Request $request, int $cliente): View
+    {
+        $cliente = $this->findOwnedCliente($request, $cliente);
+
         return view('cliente.show', compact('cliente'));
     }
 
-
-    // edita um cliente
-    public function edit(Cliente $cliente): View
+    public function edit(Request $request, int $cliente): View
     {
-        // lógica para editar cliente
+        $cliente = $this->findOwnedCliente($request, $cliente);
+
         return view('cliente.editar', compact('cliente'));
     }
 
-    // atualiza um cliente
-    public function update(UpdateClienteRequest $request, Cliente $cliente)
+    public function update(UpdateClienteRequest $request, int $cliente): RedirectResponse
     {
-        // $request->validated() já retorna só os dados validados
-        $cliente->update($request->validated());
+        $this->findOwnedCliente($request, $cliente)->update($request->validated());
 
         return redirect()
             ->route('cliente.index')
             ->with('success', 'Cliente atualizado com sucesso!');
     }
 
-    // elimina um cliente
-    public function destroy(Cliente $cliente)
+    public function destroy(Request $request, int $cliente): RedirectResponse
     {
-        $cliente->delete();
+        $this->findOwnedCliente($request, $cliente)->delete();
 
         return redirect()
             ->route('cliente.index')
             ->with('success', 'Cliente excluído com sucesso!');
     }
 
+    private function findOwnedCliente(Request $request, int $cliente): Cliente
+    {
+        return $request->user()->clientes()->findOrFail($cliente);
+    }
 }
-
-
-
-

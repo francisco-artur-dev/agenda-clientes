@@ -3,9 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Notifications\Notifiable;
-use Carbon\Carbon;
 
 class Cliente extends Model
 {
@@ -13,7 +12,6 @@ class Cliente extends Model
 
     protected $table = 'clientes';
 
-    // Campos que podem ser preenchidos via create() ou update()
     protected $fillable = [
         'nome',
         'email',
@@ -24,25 +22,31 @@ class Cliente extends Model
         'endereco',
         'last_birthday_notified_year',
     ];
-    public function routeNotificationForMail(): ?string
-    {
-        return $this->email;
-    }
-   
+
     protected $casts = [
         'data_nascimento' => 'date',
     ];
 
-    public function isBirthdayToday()
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function isBirthdayToday(): bool
     {
         return $this->data_nascimento
             ->copy()
             ->year(now()->year)
             ->isToday();
     }
-    public function getDataNascimentoFormatadaAttribute()
+
+    public function getDataNascimentoFormatadaAttribute(): string
     {
         return $this->data_nascimento->format('d/m');
     }
-
 }
