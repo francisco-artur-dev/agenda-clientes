@@ -26,7 +26,9 @@ class UpdateClienteRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('clientes', 'email')->ignore($this->route('cliente')),
+                Rule::unique('clientes', 'email')
+                    ->where(fn ($query) => $query->where('user_id', $this->user()->id))
+                    ->ignore($this->route('cliente')),
             ],
             'data_nascimento' => ['required', 'date'],
             'profissao' => ['nullable', 'string', 'max:255'],
