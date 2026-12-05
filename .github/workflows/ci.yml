@@ -37,3 +37,5 @@ jobs:
         run: npm ci
       - name: Build frontend assets
         run: npm run build
+      - name: Validate production Docker image
+        run: docker build --tag agenda-clientes:ci .
