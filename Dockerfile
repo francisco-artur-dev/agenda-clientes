@@ -47,6 +47,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+# Send Laravel application logs to the container error stream so Render captures
+# exceptions and runtime failures in its service logs.
+ENV LOG_CHANNEL=stderr
 
 COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
 
